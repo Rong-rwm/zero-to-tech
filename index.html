@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>大富翁 · 经典棋盘游戏</title>
+  <style>
+    :root {
+      --bg: #0e3b2e;
+      --bg-2: #14532d;
+      --gold: #f5c518;
+      --gold-dark: #c89b12;
+      --cream: #fdf6e3;
+      --red: #e23d28;
+      --card: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #fdf6e3;
+      --muted: #c9d6c5;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 80% -10%, rgba(245, 197, 24, 0.18), transparent 60%),
+        radial-gradient(1000px 500px at -10% 20%, rgba(226, 61, 40, 0.16), transparent 55%),
+        linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px;
+    }
+
+    .wrap { width: 100%; max-width: 860px; }
+
+    /* 头部 */
+    header { text-align: center; margin-bottom: 40px; }
+    .badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      font-weight: 800;
+      letter-spacing: 2px;
+      background: linear-gradient(120deg, var(--gold), #fff3b0, var(--gold));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+    header p { color: var(--muted); font-size: 1.05rem; max-width: 520px; margin: 0 auto; }
+
+    /* 卡片 */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      backdrop-filter: blur(8px);
+      margin-bottom: 22px;
+    }
+    .card h2 {
+      font-size: 1.15rem;
+      color: var(--gold);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+
+    /* 骰子区域 */
+    .dice-area { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+    .dice-row { display: flex; gap: 22px; }
+    .die {
+      width: 88px;
+      height: 88px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.08);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 14px;
+      transition: transform 0.15s ease;
+    }
+    .die.rolling { animation: shake 0.4s ease infinite; }
+    @keyframes shake {
+      0%   { transform: rotate(0) translate(0, 0); }
+      25%  { transform: rotate(-8deg) translate(-2px, 2px); }
+      50%  { transform: rotate(6deg) translate(2px, -1px); }
+      75%  { transform: rotate(-4deg) translate(-1px, -2px); }
+      100% { transform: rotate(0) translate(0, 0); }
+    }
+    .dot {
+      width: 16px;
+      height: 16px;
+      background: #1c1c1c;
+      border-radius: 50%;
+      align-self: center;
+      justify-self: center;
+    }
+
+    .result { font-size: 1.3rem; font-weight: 700; color: var(--gold); min-height: 1.6em; }
+
+    button {
+      cursor: pointer;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 14px 34px;
+      border-radius: 12px;
+      color: #1a1a1a;
+      background: linear-gradient(120deg, var(--gold), #ffe27a);
+      box-shadow: 0 8px 20px rgba(245, 197, 24, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    button:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(245, 197, 24, 0.45); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* 棋盘预览条 */
+    .board-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+    .tile {
+      min-width: 64px;
+      height: 84px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      text-align: center;
+      padding: 6px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .tile .price { font-weight: 700; }
+    .tile.go    { background: #1e6b4f; }
+    .tile.prop  { background: #2a5f8f; }
+    .tile.tax   { background: #7a2f2f; }
+    .tile.chance{ background: #8f6a2a; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 12px;
+    }
+    footer a { color: var(--gold); text-decoration: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .die.rolling { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="badge">Board Game</span>
+      <h1>大富翁</h1>
+      <p>经典地产经营棋盘游戏 · 掷出你的运气，买下整条街吧！</p>
+    </header>
+
+    <!-- 掷骰子 -->
+    <section class="card">
+      <h2>🎲 掷骰子</h2>
+      <p class="sub">点击按钮试试手气，看看你能走几步</p>
+      <div class="dice-area">
+        <div class="dice-row">
+          <div class="die" id="die1" aria-label="骰子一"></div>
+          <div class="die" id="die2" aria-label="骰子二"></div>
+        </div>
+        <div class="result" id="result">点击下方按钮开始</div>
+        <button id="rollBtn">掷骰子</button>
+      </div>
+    </section>
+
+    <!-- 棋盘预览 -->
+    <section class="card">
+      <h2>🗺️ 棋盘一角</h2>
+      <p class="sub">经典地块预览（价格单位为游戏币）</p>
+      <div class="board-strip" id="boardStrip"></div>
+    </section>
+
+    <footer>
+      大富翁 · 用 ❤️ 制作的单文件网页 &nbsp;|&nbsp;
+      <a href="https://github.com/Rong-rwm/zero-to-tech" target="_blank" rel="noopener">GitHub 仓库</a>
+    </footer>
+  </div>
+
+  <script>
+    // 骰子点数对应的点位布局（3x3 网格）
+    const DOT_MAP = {
+      1: [5],
+      2: [1, 9],
+      3: [1, 5, 9],
+      4: [1, 3, 7, 9],
+      5: [1, 3, 5, 7, 9],
+      6: [1, 3, 4, 6, 7, 9],
+    };
+
+    function renderDie(el, value) {
+      el.innerHTML = '';
+      for (let i = 1; i <= 9; i++) {
+        const cell = document.createElement('span');
+        if (DOT_MAP[value].includes(i)) {
+          cell.className = 'dot';
+        }
+        el.appendChild(cell);
+      }
+    }
+
+    const die1 = document.getElementById('die1');
+    const die2 = document.getElementById('die2');
+    const result = document.getElementById('result');
+    const rollBtn = document.getElementById('rollBtn');
+
+    function roll() {
+      rollBtn.disabled = true;
+      die1.classList.add('rolling');
+      die2.classList.add('rolling');
+      result.textContent = '掷骰中……';
+
+      let ticks = 0;
+      const timer = setInterval(() => {
+        renderDie(die1, Math.floor(Math.random() * 6) + 1);
+        renderDie(die2, Math.floor(Math.random() * 6) + 1);
+        ticks++;
+        if (ticks >= 10) {
+          clearInterval(timer);
+          const a = Math.floor(Math.random() * 6) + 1;
+          const b = Math.floor(Math.random() * 6) + 1;
+          renderDie(die1, a);
+          renderDie(die2, b);
+          die1.classList.remove('rolling');
+          die2.classList.remove('rolling');
+          const sum = a + b;
+          result.textContent = `掷出了 ${a} + ${b} = ${sum} 点！`;
+          rollBtn.disabled = false;
+        }
+      }, 80);
+    }
+
+    // 棋盘预览数据
+    const tiles = [
+      { name: '起点', price: 'GO', type: 'go' },
+      { name: '中山路', price: '¥600', type: 'prop' },
+      { name: '机会', price: '?', type: 'chance' },
+      { name: '人民路', price: '¥600', type: 'prop' },
+      { name: '所得税', price: '-¥200', type: 'tax' },
+      { name: '火车站', price: '¥2000', type: 'prop' },
+      { name: '建国路', price: '¥1000', type: 'prop' },
+      { name: '机会', price: '?', type: 'chance' },
+      { name: '光明路', price: '¥1000', type: 'prop' },
+      { name: '入狱', price: '🚔', type: 'tax' },
+    ];
+
+    const strip = document.getElementById('boardStrip');
+    tiles.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'tile ' + t.type;
+      el.innerHTML = `<div>${t.name}</div><div class="price">${t.price}</div>`;
+      strip.appendChild(el);
+    });
+
+    rollBtn.addEventListener('click', roll);
+    renderDie(die1, 1);
+    renderDie(die2, 6);
+  </script>
+</body>
+</html>
